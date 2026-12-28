@@ -58,8 +58,10 @@ export function QuestionBankPage() {
         if (!active) return;
         setRoles(roleList);
         setCategories(categoryList);
-      } catch {
-        // Facet load failures are non-blocking; main list handles error display
+      } catch (err) {
+        if (active) {
+          setError((prev) => prev || err?.message || "Unable to load role/category filters.");
+        }
       }
     }
     loadFacets();

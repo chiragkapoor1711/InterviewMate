@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { AdminRoute } from "../components/auth/AdminRoute";
 import { GuestOnlyRoute } from "../components/auth/GuestOnlyRoute";
 import { ProtectedRoute } from "../components/auth/ProtectedRoute";
 import { AppLayout } from "../layouts/AppLayout";
@@ -16,8 +17,10 @@ import { PrivacyPage } from "../pages/PrivacyPage";
 import { ResetPasswordPage } from "../pages/ResetPasswordPage";
 import { SignupPage } from "../pages/SignupPage";
 import { TermsPage } from "../pages/TermsPage";
+import { AdminDashboardPage } from "../pages/dashboard/AdminDashboardPage";
 import { DashboardOverviewPage } from "../pages/dashboard/DashboardOverviewPage";
 import { DashboardProfilePage } from "../pages/dashboard/DashboardProfilePage";
+import { InterviewReportPage } from "../pages/dashboard/InterviewReportPage";
 import { InterviewRoomPage } from "../pages/dashboard/InterviewRoomPage";
 import { MyInterviewsPage } from "../pages/dashboard/MyInterviewsPage";
 import { PerformancePage } from "../pages/dashboard/PerformancePage";
@@ -80,11 +83,20 @@ export function AppRoutes() {
         <Route path="start-interview" element={<StartInterviewPage />} />
         <Route path="interviews" element={<MyInterviewsPage />} />
         <Route path="interviews/:id" element={<InterviewRoomPage />} />
+        <Route path="interviews/:id/report" element={<InterviewReportPage />} />
         <Route path="questions" element={<QuestionBankPage />} />
         <Route path="questions/:id" element={<QuestionDetailPage />} />
         <Route path="performance" element={<PerformancePage />} />
         <Route path="profile" element={<DashboardProfilePage />} />
         <Route path="settings" element={<SettingsPage />} />
+        <Route
+          path="admin"
+          element={
+            <AdminRoute>
+              <AdminDashboardPage />
+            </AdminRoute>
+          }
+        />
       </Route>
     </Routes>
   );

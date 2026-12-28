@@ -31,6 +31,21 @@ class MockAIProvider(AIProvider):
     provider_name = "mock"
     is_llm = False
 
+    def generate_follow_up(
+        self,
+        *,
+        question_text: str,
+        category: str,
+        difficulty: str,
+        answer_text: str,
+    ) -> str | None:
+        # Only ask a follow-up when the answer is noticeably brief (< 18 words)
+        if len(answer_text.split()) >= 18:
+            return None
+        if category in {"Behavioral", "HR"}:
+            return "Could you share a specific measurable outcome or impact from that situation?"
+        return "Could you elaborate on the trade-offs or edge cases of that approach?"
+
     def evaluate_answer(
         self,
         *,
@@ -41,8 +56,11 @@ class MockAIProvider(AIProvider):
         evaluation_keywords: list[str],
         sample_answer: str,
         answer_text: str | None,
+        follow_up_question: str | None = None,
+        follow_up_answer: str | None = None,
     ) -> EvaluationResult:
-        cleaned = (answer_text or "").strip()
+        combined_parts = [p.strip() for p in [answer_text or "", follow_up_answer or ""] if p and p.strip()]
+        cleaned = "\n".join(combined_parts).strip()
         if not cleaned:
             return EvaluationResult(
                 score=0.0,
@@ -84,14 +102,14 @@ class MockAIProvider(AIProvider):
             missing_kw = []
             keyword_score = 30.0
 
-        # 2. Answer completeness: 25 points (calibrated by difficulty & category)
+        # 2. Answer completeness: 25 points
         target_words = {"Easy": 35, "Medium": 55, "Hard": 75}.get(difficulty, 50)
         if category in {"Behavioral", "HR"}:
             target_words = max(45, target_words)
         length_ratio = min(1.0, word_count / target_words)
         completeness_score = round(length_ratio * 25.0, 1)
 
-        # 3. Technical / conceptual accuracy using expected concepts: 25 points
+        # 3. Technical / conceptual accuracy: 25 points
         matched_concepts: list[str] = []
         missing_concepts: list[str] = []
         for concept in expected_concepts:
@@ -111,7 +129,7 @@ class MockAIProvider(AIProvider):
         else:
             accuracy_score = 25.0
 
-        # 4. Answer clarity and structure: 20 points
+        # 4. Clarity & structure: 20 points
         sentences = [s.strip() for s in re.split(r"[.!?;\n]+", cleaned) if len(s.strip()) > 3]
         sentence_pts = min(10.0, len(sentences) * 3.5)
 
@@ -132,7 +150,6 @@ class MockAIProvider(AIProvider):
             1,
         )
 
-        # Build rule-based feedback & actionable suggestions
         suggestions: list[str] = []
         if missing_concepts:
             suggestions.append(

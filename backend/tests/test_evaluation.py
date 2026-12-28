@@ -4,7 +4,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
 from app.ai.ai_factory import get_ai_provider
+from app.ai.gemini_provider import GeminiProvider
 from app.ai.mock_ai import MockAIProvider
+from app.core.config import get_settings
 from app.core.database import SessionLocal
 from app.main import app
 from app.models.user import User
@@ -34,11 +36,15 @@ def _cleanup_user(email: str) -> None:
         db.commit()
 
 
-def test_ai_factory_returns_mock_provider_by_default() -> None:
+def test_ai_factory_returns_configured_provider() -> None:
     provider = get_ai_provider()
-    assert isinstance(provider, MockAIProvider)
-    assert provider.provider_name == "mock"
-    assert provider.is_llm is False
+    expected_name = get_settings().AI_PROVIDER.strip().lower()
+    if expected_name == "gemini":
+        assert isinstance(provider, GeminiProvider)
+        assert provider.is_llm is True
+    else:
+        assert isinstance(provider, MockAIProvider)
+        assert provider.is_llm is False
 
 
 def test_mock_ai_scoring_model_bounds_and_empty_answer() -> None:
@@ -94,13 +100,14 @@ def test_end_to_end_evaluation_and_report_api() -> None:
                 "interview_type": "Technical",
                 "difficulty": "Medium",
                 "question_count": 5,
-                "answer_mode": "Both",
+                "answer_mode": "Voice",
                 "duration_minutes": 20,
             },
         )
         assert create_res.status_code == 201
         session = create_res.json()
         interview_id = session["id"]
+        assert session["answer_mode"] == "Voice"
 
         # Report unavailable before completion
         premature = client.get(
@@ -110,7 +117,7 @@ def test_end_to_end_evaluation_and_report_api() -> None:
         assert premature.status_code == 400
         assert premature.json()["error"]["code"] == "interview_not_completed"
 
-        # Submit answers for all 5 questions
+        # Submit answers + follow-ups for all 5 questions
         for q in session["questions"]:
             ans = client.post(
                 f"/api/v1/interviews/{interview_id}/answers",
@@ -119,12 +126,24 @@ def test_end_to_end_evaluation_and_report_api() -> None:
                     "order_index": q["order_index"],
                     "answer_text": (
                         "First, we consider database indexing, ACID transactions, and query latency. "
-                        "Because trade-offs exist between read speed and write overhead, for example "
-                        "B-Tree indexes or keyset cursor pagination, we measure with EXPLAIN and add tests."
+                        "Because trade-offs exist between read speed and write overhead, we measure with EXPLAIN."
                     ),
                 },
             )
             assert ans.status_code == 200
+            updated_q = next(
+                item for item in ans.json()["questions"] if item["order_index"] == q["order_index"]
+            )
+            if updated_q.get("follow_up_question"):
+                fu = client.post(
+                    f"/api/v1/interviews/{interview_id}/follow-up",
+                    headers=headers,
+                    json={
+                        "order_index": q["order_index"],
+                        "follow_up_answer": "We also add connection pooling, timeouts, and composite indexes.",
+                    },
+                )
+                assert fu.status_code == 200
 
         comp = client.post(
             f"/api/v1/interviews/{interview_id}/complete",
@@ -140,9 +159,6 @@ def test_end_to_end_evaluation_and_report_api() -> None:
         assert report_res.status_code == 200
         report = report_res.json()
         assert report["interview_id"] == interview_id
-        assert report["is_llm_evaluation"] is False
-        assert report["evaluation_method"] == "rule_based"
-        assert "not genuine LLM" in report["disclaimer"]
         assert 0.0 <= report["overall_score"] <= 100.0
         assert len(report["category_scores"]) >= 1
         assert len(report["questions"]) == 5

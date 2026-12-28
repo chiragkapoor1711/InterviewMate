@@ -13,6 +13,11 @@ RULE_BASED_DISCLAIMER = (
     "heuristics (not genuine LLM semantic analysis)."
 )
 
+LLM_DISCLAIMER = (
+    "Evaluated dynamically by Google Gemini LLM based on your responses and "
+    "follow-up answers."
+)
+
 
 def evaluate_interview(interview: Interview) -> None:
     """Evaluate all questions in an interview session using the active AIProvider."""
@@ -39,6 +44,8 @@ def evaluate_interview(interview: Interview) -> None:
             evaluation_keywords=q.evaluation_keywords or [],
             sample_answer=q.sample_answer,
             answer_text=sq.answer_text if sq.is_submitted else None,
+            follow_up_question=sq.follow_up_question,
+            follow_up_answer=sq.follow_up_answer if sq.follow_up_submitted else None,
         )
 
         sq.score = result.score
@@ -114,9 +121,9 @@ def evaluate_interview(interview: Interview) -> None:
     interview.score = overall_score
     interview.evaluation_summary = {
         "provider_name": provider.provider_name,
-        "evaluation_method": "rule_based" if not provider.is_llm else "llm",
+        "evaluation_method": "llm" if provider.is_llm else "rule_based",
         "is_llm_evaluation": provider.is_llm,
-        "disclaimer": RULE_BASED_DISCLAIMER if not provider.is_llm else "",
+        "disclaimer": LLM_DISCLAIMER if provider.is_llm else RULE_BASED_DISCLAIMER,
         "category_scores": category_scores,
         "strengths": strengths,
         "weaknesses": weaknesses,
@@ -143,6 +150,8 @@ def build_interview_report(
             difficulty=sq.question.difficulty,
             answer_text=sq.answer_text,
             is_submitted=sq.is_submitted,
+            follow_up_question=sq.follow_up_question,
+            follow_up_answer=sq.follow_up_answer,
             score=sq.score or 0.0,
             keyword_score=sq.keyword_score or 0.0,
             completeness_score=sq.completeness_score or 0.0,

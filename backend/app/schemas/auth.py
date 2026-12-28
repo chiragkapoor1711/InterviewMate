@@ -52,6 +52,7 @@ class UserResponse(BaseModel):
     id: int
     full_name: str
     email: str
+    role: str = "user"
     is_active: bool
     created_at: datetime
 

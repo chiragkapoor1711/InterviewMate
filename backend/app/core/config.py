@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     AI_PROVIDER: str = "mock"
     OPENAI_API_KEY: str = ""
     GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
 
     DB_HOST: str = "127.0.0.1"
     DB_PORT: int = 3306
@@ -34,6 +35,8 @@ class Settings(BaseSettings):
     DB_PASSWORD: str = ""
     DB_NAME: str = "interviewmate"
     DB_ECHO: bool = False
+    DB_SSL_REQUIRED: bool = False
+    DB_SSL_CA: str = ""
     DATABASE_URL: str = ""
 
     model_config = SettingsConfigDict(
@@ -54,7 +57,10 @@ class Settings(BaseSettings):
     def sqlalchemy_database_uri(self) -> str:
         """Return the configured SQLAlchemy database URL."""
         if self.DATABASE_URL.strip():
-            return self.DATABASE_URL.strip()
+            url = self.DATABASE_URL.strip()
+            if url.startswith("mysql://"):
+                url = url.replace("mysql://", "mysql+pymysql://", 1)
+            return url
 
         user = quote_plus(self.DB_USER)
         password = quote_plus(self.DB_PASSWORD)

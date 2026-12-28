@@ -12,11 +12,18 @@ class Base(DeclarativeBase):
     """Base class for all SQLAlchemy ORM models."""
 
 
+_connect_args: dict[str, object] = {}
+if settings.DB_SSL_CA.strip():
+    _connect_args["ssl"] = {"ca": settings.DB_SSL_CA.strip()}
+elif settings.DB_SSL_REQUIRED:
+    _connect_args["ssl"] = {"ssl_mode": "REQUIRED"}
+
 engine = create_engine(
     settings.sqlalchemy_database_uri,
     pool_pre_ping=True,
     pool_recycle=3600,
     echo=settings.DB_ECHO,
+    connect_args=_connect_args,
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

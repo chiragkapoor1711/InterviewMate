@@ -1,8 +1,10 @@
-from datetime import datetime, timedelta, timezone
+import math
+from datetime import date, datetime, time, timedelta, timezone
 from fastapi import status
-from sqlalchemy import desc, func, select
+from sqlalchemy import desc, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.ai.ai_factory import get_ai_provider
 from app.core.exceptions import AppException
 from app.models.interview import Interview
 from app.models.interview_question import InterviewQuestion
@@ -23,12 +25,14 @@ from app.schemas.interview import (
     InterviewReportResponse,
     InterviewResponse,
     InterviewSessionDetail,
+    PaginatedInterviewsResponse,
     PerformanceTrendPoint,
     PracticeActivityPoint,
     PreferenceResponse,
     RecommendedArea,
     SessionQuestionItem,
     SubmitAnswerRequest,
+    SubmitFollowUpRequest,
 )
 from app.services.evaluation_service import (
     build_interview_report,
@@ -88,6 +92,9 @@ def _to_session_detail(row: Interview) -> InterviewSessionDetail:
             answer_text=sq.answer_text,
             is_submitted=sq.is_submitted,
             submitted_at=sq.submitted_at,
+            follow_up_question=sq.follow_up_question,
+            follow_up_answer=sq.follow_up_answer,
+            follow_up_submitted=sq.follow_up_submitted,
         )
         for sq in row.session_questions
     ]
@@ -296,17 +303,45 @@ def _select_questions_for_session(
 def start_interview_session(
     db: Session, user_id: int, payload: ConfigureInterviewRequest
 ) -> InterviewSessionDetail:
-    """Create an active in-progress interview session with assigned questions."""
+    """Create an active in-progress interview session with dynamic LLM or DB questions."""
     if payload.save_as_default:
         upsert_user_preferences(db, user_id, payload)
 
-    questions = _select_questions_for_session(
-        db,
-        job_role=payload.job_role,
+    eff_role = _effective_role(payload.job_role, payload.custom_role)
+    provider = get_ai_provider()
+    generated_specs = provider.generate_questions(
+        role=eff_role,
+        experience_level=payload.experience_level,
         interview_type=payload.interview_type,
         difficulty=payload.difficulty,
-        question_count=payload.question_count,
+        count=payload.question_count,
     )
+
+    if generated_specs:
+        questions: list[Question] = []
+        for spec in generated_specs:
+            q_row = Question(
+                question_text=spec.question_text,
+                role=eff_role,
+                category=spec.category,
+                difficulty=spec.difficulty,
+                experience_level=payload.experience_level,
+                expected_concepts=spec.expected_concepts,
+                evaluation_keywords=spec.evaluation_keywords,
+                sample_answer=spec.sample_answer,
+                is_active=False,
+            )
+            db.add(q_row)
+            questions.append(q_row)
+        db.flush()
+    else:
+        questions = _select_questions_for_session(
+            db,
+            job_role=payload.job_role,
+            interview_type=payload.interview_type,
+            difficulty=payload.difficulty,
+            question_count=payload.question_count,
+        )
 
     now = datetime.now(timezone.utc)
     expires_at = now + timedelta(minutes=payload.duration_minutes)
@@ -439,6 +474,68 @@ def submit_interview_answer(
     target.submitted_at = now
     interview.current_question_index = payload.order_index
 
+    # Generate dynamic follow-up question based on the candidate's answer
+    provider = get_ai_provider()
+    follow_up = provider.generate_follow_up(
+        question_text=target.question.question_text,
+        category=target.question.category,
+        difficulty=target.question.difficulty,
+        answer_text=payload.answer_text,
+    )
+    if follow_up:
+        target.follow_up_question = follow_up
+
+    db.commit()
+    return get_interview_session(db, user_id, interview_id)
+
+
+def submit_interview_follow_up(
+    db: Session,
+    user_id: int,
+    interview_id: int,
+    payload: SubmitFollowUpRequest,
+) -> InterviewSessionDetail:
+    """Save the candidate's response to an AI-generated follow-up question."""
+    interview = _load_owned_interview(db, user_id, interview_id)
+
+    if interview.status != "in_progress":
+        raise AppException(
+            message="Follow-up answers cannot be submitted after the interview ends.",
+            status_code=status.HTTP_400_BAD_REQUEST,
+            code="interview_not_in_progress",
+        )
+
+    target = next(
+        (
+            sq
+            for sq in interview.session_questions
+            if sq.order_index == payload.order_index
+        ),
+        None,
+    )
+    if target is None or not target.is_submitted or not target.follow_up_question:
+        raise AppException(
+            message="No active follow-up question found for this item.",
+            status_code=status.HTTP_404_NOT_FOUND,
+            code="follow_up_not_found",
+        )
+
+    if target.follow_up_submitted:
+        raise AppException(
+            message="Follow-up answer has already been submitted.",
+            status_code=status.HTTP_409_CONFLICT,
+            code="duplicate_follow_up",
+        )
+
+    if not payload.follow_up_answer:
+        raise AppException(
+            message="Follow-up answer cannot be empty.",
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="empty_answer",
+        )
+
+    target.follow_up_answer = payload.follow_up_answer
+    target.follow_up_submitted = True
     db.commit()
     return get_interview_session(db, user_id, interview_id)
 
@@ -512,6 +609,87 @@ def list_user_interviews(db: Session, user_id: int) -> list[InterviewResponse]:
         )
         for row in rows
     ]
+
+
+def list_interview_history(
+    db: Session,
+    user_id: int,
+    *,
+    page: int = 1,
+    page_size: int = 10,
+    search: str | None = None,
+    role: str | None = None,
+    category: str | None = None,
+    status_filter: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
+) -> PaginatedInterviewsResponse:
+    """Return paginated, filtered interview history strictly scoped to user_id."""
+    filters = [Interview.user_id == user_id]
+
+    if search and search.strip():
+        pattern = f"%{search.strip()}%"
+        filters.append(
+            or_(
+                Interview.title.ilike(pattern),
+                Interview.job_role.ilike(pattern),
+                Interview.custom_role.ilike(pattern),
+                Interview.interview_type.ilike(pattern),
+            )
+        )
+    if role and role.strip():
+        filters.append(
+            or_(
+                Interview.job_role == role.strip(),
+                Interview.custom_role == role.strip(),
+            )
+        )
+    if category and category.strip():
+        filters.append(Interview.interview_type == category.strip())
+    if status_filter and status_filter.strip():
+        filters.append(Interview.status == status_filter.strip())
+    if date_from is not None:
+        start_dt = datetime.combine(date_from, time.min, tzinfo=timezone.utc)
+        filters.append(Interview.created_at >= start_dt)
+    if date_to is not None:
+        end_dt = datetime.combine(date_to, time.max, tzinfo=timezone.utc)
+        filters.append(Interview.created_at <= end_dt)
+
+    total = db.scalar(select(func.count(Interview.id)).where(*filters)) or 0
+    total_pages = max(1, math.ceil(total / page_size)) if total > 0 else 0
+    offset = (page - 1) * page_size
+
+    rows = db.scalars(
+        select(Interview)
+        .options(selectinload(Interview.session_questions))
+        .where(*filters)
+        .order_by(desc(Interview.created_at), desc(Interview.id))
+        .offset(offset)
+        .limit(page_size)
+    ).all()
+
+    return PaginatedInterviewsResponse(
+        items=[
+            _to_interview_response(
+                row,
+                answered_count=sum(
+                    1 for sq in row.session_questions if sq.is_submitted
+                ),
+            )
+            for row in rows
+        ],
+        total=total,
+        page=page,
+        page_size=page_size,
+        total_pages=total_pages,
+    )
+
+
+def delete_user_interview(db: Session, user_id: int, interview_id: int) -> None:
+    """Delete an interview owned by current_user."""
+    interview = _load_owned_interview(db, user_id, interview_id)
+    db.delete(interview)
+    db.commit()
 
 
 def _build_recommended_areas(interviews: list[Interview]) -> list[RecommendedArea]:

@@ -45,6 +45,11 @@ class InterviewQuestion(Base):
     submitted_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    follow_up_question: Mapped[str | None] = mapped_column(Text, nullable=True)
+    follow_up_answer: Mapped[str | None] = mapped_column(Text, nullable=True)
+    follow_up_submitted: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
     score: Mapped[float | None] = mapped_column(Float, nullable=True)
     keyword_score: Mapped[float | None] = mapped_column(Float, nullable=True)
     completeness_score: Mapped[float | None] = mapped_column(Float, nullable=True)

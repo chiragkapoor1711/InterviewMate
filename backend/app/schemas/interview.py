@@ -161,6 +161,9 @@ class SessionQuestionItem(BaseModel):
     answer_text: str | None
     is_submitted: bool
     submitted_at: datetime | None
+    follow_up_question: str | None = None
+    follow_up_answer: str | None = None
+    follow_up_submitted: bool = False
 
 
 class InterviewSessionDetail(InterviewResponse):
@@ -184,6 +187,18 @@ class SubmitAnswerRequest(BaseModel):
         return value
 
 
+class SubmitFollowUpRequest(BaseModel):
+    order_index: int = Field(..., ge=1)
+    follow_up_answer: str = Field(..., min_length=1, max_length=10000)
+
+    @field_validator("follow_up_answer", mode="before")
+    @classmethod
+    def strip_follow_up(cls, value: str) -> str:
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
+
 class CompleteInterviewRequest(BaseModel):
     abandoned: bool = False
 
@@ -202,6 +217,8 @@ class QuestionEvaluationItem(BaseModel):
     difficulty: str
     answer_text: str | None
     is_submitted: bool
+    follow_up_question: str | None = None
+    follow_up_answer: str | None = None
     score: float
     keyword_score: float
     completeness_score: float
@@ -235,6 +252,14 @@ class InterviewReportResponse(BaseModel):
     improvement_tips: list[str]
     questions: list[QuestionEvaluationItem]
     completed_at: datetime | None
+
+
+class PaginatedInterviewsResponse(BaseModel):
+    items: list[InterviewResponse]
+    total: int
+    page: int
+    page_size: int
+    total_pages: int
 
 
 class PreferenceResponse(BaseModel):

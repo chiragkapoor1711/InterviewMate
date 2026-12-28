@@ -22,7 +22,9 @@ class OpenAIProvider(AIProvider):
         evaluation_keywords: list[str],
         sample_answer: str,
         answer_text: str | None,
+        follow_up_question: str | None = None,
+        follow_up_answer: str | None = None,
     ) -> EvaluationResult:
         raise NotImplementedError(
-            "OpenAIProvider is not enabled in Phase 7. Set AI_PROVIDER=mock."
+            "OpenAIProvider is not enabled. Set AI_PROVIDER=gemini or mock."
         )

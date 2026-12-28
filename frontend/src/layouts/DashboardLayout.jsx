@@ -11,6 +11,7 @@ import {
   Menu,
   Play,
   Settings,
+  Shield,
   User,
   X,
 } from "lucide-react";
@@ -87,6 +88,21 @@ export function DashboardLayout() {
               </NavLink>
             );
           })}
+          {user?.role === "admin" && (
+            <NavLink
+              to="/dashboard/admin"
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-[var(--radius-sm)] px-3 py-2.5 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-[var(--accent-primary)] text-white"
+                    : "text-teal-300 hover:bg-[var(--bg-ink-card)] hover:text-white"
+                }`
+              }
+            >
+              <Shield className="h-4 w-4 shrink-0" />
+              <span>Admin Panel</span>
+            </NavLink>
+          )}
         </nav>
       </div>
 
