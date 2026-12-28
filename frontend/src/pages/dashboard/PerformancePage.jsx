@@ -108,6 +108,40 @@ export function PerformancePage() {
         </div>
       </div>
 
+      {/* Sub-score Breakdown */}
+      <div className="grid divide-y divide-[var(--border-subtle)] rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="p-5">
+          <p className="font-mono-code text-xs uppercase text-[var(--text-muted)]">
+            Technical Score
+          </p>
+          <p className="mt-2 font-display text-2xl font-bold text-[var(--text-primary)]">
+            {analytics.technical_score !== null && analytics.technical_score !== undefined
+              ? `${analytics.technical_score}%`
+              : "—"}
+          </p>
+        </div>
+        <div className="p-5">
+          <p className="font-mono-code text-xs uppercase text-[var(--text-muted)]">
+            Communication Score
+          </p>
+          <p className="mt-2 font-display text-2xl font-bold text-[var(--text-primary)]">
+            {analytics.communication_score !== null && analytics.communication_score !== undefined
+              ? `${analytics.communication_score}%`
+              : "—"}
+          </p>
+        </div>
+        <div className="p-5">
+          <p className="font-mono-code text-xs uppercase text-[var(--text-muted)]">
+            Problem Solving Score
+          </p>
+          <p className="mt-2 font-display text-2xl font-bold text-[var(--text-primary)]">
+            {analytics.problem_solving_score !== null && analytics.problem_solving_score !== undefined
+              ? `${analytics.problem_solving_score}%`
+              : "—"}
+          </p>
+        </div>
+      </div>
+
       {analytics.completed_interviews === 0 ? (
         <div className="rounded-[var(--radius-md)] border border-dashed border-[var(--border-strong)] bg-[var(--bg-surface)] p-10 text-center space-y-3">
           <BarChart3 className="mx-auto h-8 w-8 text-[var(--text-muted)]" />

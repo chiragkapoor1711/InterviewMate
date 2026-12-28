@@ -24,6 +24,7 @@ export function StartInterviewPage() {
     question_count: 5,
     answer_mode: "Text",
     duration_minutes: 20,
+    language: "en",
     save_as_default: false,
   });
 
@@ -90,6 +91,7 @@ export function StartInterviewPage() {
     question_count: Number(form.question_count),
     answer_mode: form.answer_mode,
     duration_minutes: Number(form.duration_minutes),
+    language: form.language,
   });
 
   const handleSavePreferences = async () => {
@@ -465,6 +467,36 @@ export function StartInterviewPage() {
                   );
                 })}
               </div>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-[var(--text-primary)] mb-2">
+              Interview Language
+            </label>
+            <div className="grid grid-cols-2 gap-2 sm:max-w-xs">
+              {[
+                { value: "en", label: "English" },
+                { value: "hi", label: "Hindi (हिन्दी)" },
+              ].map((langOpt) => {
+                const active = form.language === langOpt.value;
+                return (
+                  <button
+                    key={langOpt.value}
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({ ...prev, language: langOpt.value }))
+                    }
+                    className={`rounded-[var(--radius-sm)] border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? "border-[var(--accent-primary)] bg-[var(--accent-soft)] text-[var(--accent-primary)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                    }`}
+                  >
+                    {langOpt.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 

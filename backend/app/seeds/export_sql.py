@@ -6,6 +6,7 @@ import pymysql
 
 from app.core.config import get_settings
 from app.seeds.seed_catalog import DEFAULT_CATEGORIES, DEFAULT_ROLES
+from app.seeds.seed_coding import SEED_CODING_QUESTIONS
 from app.seeds.seed_questions import ALL_SEED_QUESTIONS
 
 
@@ -44,6 +45,16 @@ def main() -> None:
         "questions",
         "interviews",
         "interview_questions",
+        "resumes",
+        "job_descriptions",
+        "resume_analyses",
+        "documents",
+        "document_chunks",
+        "coding_questions",
+        "coding_submissions",
+        "learning_roadmaps",
+        "learning_tasks",
+        "job_applications",
         "alembic_version",
     ]
 
@@ -96,6 +107,21 @@ def main() -> None:
             f"{_esc(json.dumps(q['expected_concepts']))}, {_esc(json.dumps(q['evaluation_keywords']))}, "
             f"{_esc(q['sample_answer'])}, 1, UTC_TIMESTAMP(), UTC_TIMESTAMP() "
             f"WHERE NOT EXISTS (SELECT 1 FROM `questions` WHERE `question_text` = {_esc(q['question_text'])});"
+        )
+
+    lines.append("")
+    lines.append("-- Seeded Coding Interview Problems")
+    for cq in SEED_CODING_QUESTIONS:
+        lines.append(
+            "INSERT INTO `coding_questions` "
+            "(`slug`, `title`, `difficulty`, `topic`, `description`, `constraints`, `examples`, "
+            "`starter_code`, `test_cases`, `is_active`, `created_at`) "
+            f"SELECT {_esc(cq['slug'])}, {_esc(cq['title'])}, {_esc(cq['difficulty'])}, "
+            f"{_esc(cq['topic'])}, {_esc(cq['description'])}, "
+            f"{_esc(json.dumps(cq['constraints']))}, "
+            f"{_esc(json.dumps(cq['examples']))}, {_esc(json.dumps(cq['starter_code']))}, "
+            f"{_esc(json.dumps(cq['test_cases']))}, 1, UTC_TIMESTAMP() "
+            f"WHERE NOT EXISTS (SELECT 1 FROM `coding_questions` WHERE `slug` = {_esc(cq['slug'])});"
         )
 
     lines.append("")

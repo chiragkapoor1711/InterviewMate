@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ix_users_email` (`email`),
   KEY `ix_users_id` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=137 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=167 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `password_reset_tokens` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS `password_reset_tokens` (
   KEY `ix_password_reset_tokens_id` (`id`),
   KEY `ix_password_reset_tokens_user_id` (`user_id`),
   CONSTRAINT `password_reset_tokens_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=20 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `contact_inquiries` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS `contact_inquiries` (
   PRIMARY KEY (`id`),
   KEY `ix_contact_inquiries_email` (`email`),
   KEY `ix_contact_inquiries_id` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=22 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=25 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `user_preferences` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -60,7 +60,7 @@ CREATE TABLE IF NOT EXISTS `user_preferences` (
   UNIQUE KEY `ix_user_preferences_user_id` (`user_id`),
   KEY `ix_user_preferences_id` (`id`),
   CONSTRAINT `user_preferences_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=18 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `job_roles` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS `job_roles` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ix_job_roles_name` (`name`),
   KEY `ix_job_roles_id` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=19 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `categories` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -80,7 +80,7 @@ CREATE TABLE IF NOT EXISTS `categories` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `ix_categories_name` (`name`),
   KEY `ix_categories_id` (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `questions` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS `questions` (
   KEY `ix_questions_id` (`id`),
   KEY `ix_questions_is_active` (`is_active`),
   KEY `ix_questions_role` (`role`)
-) ENGINE=InnoDB AUTO_INCREMENT=227 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=254 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `interviews` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -125,12 +125,14 @@ CREATE TABLE IF NOT EXISTS `interviews` (
   `expires_at` datetime DEFAULT NULL,
   `elapsed_seconds` int(11) DEFAULT NULL,
   `evaluation_summary` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`evaluation_summary`)),
+  `language` varchar(10) NOT NULL,
+  `current_difficulty` varchar(20) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `ix_interviews_id` (`id`),
   KEY `ix_interviews_status` (`status`),
   KEY `ix_interviews_user_id` (`user_id`),
   CONSTRAINT `interviews_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=57 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=69 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `interview_questions` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
@@ -160,14 +162,196 @@ CREATE TABLE IF NOT EXISTS `interview_questions` (
   KEY `ix_interview_questions_question_id` (`question_id`),
   CONSTRAINT `interview_questions_ibfk_1` FOREIGN KEY (`interview_id`) REFERENCES `interviews` (`id`) ON DELETE CASCADE,
   CONSTRAINT `interview_questions_ibfk_2` FOREIGN KEY (`question_id`) REFERENCES `questions` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=191 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=241 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `resumes` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `original_filename` varchar(255) NOT NULL,
+  `stored_path` varchar(500) NOT NULL,
+  `file_type` varchar(20) NOT NULL,
+  `file_size_bytes` int(11) NOT NULL,
+  `extracted_text` text NOT NULL,
+  `parsed_sections` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`parsed_sections`)),
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_resumes_id` (`id`),
+  KEY `ix_resumes_user_id` (`user_id`),
+  CONSTRAINT `resumes_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `job_descriptions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `title` varchar(160) NOT NULL,
+  `company` varchar(160) DEFAULT NULL,
+  `raw_text` text NOT NULL,
+  `extracted_keywords` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`extracted_keywords`)),
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_job_descriptions_id` (`id`),
+  KEY `ix_job_descriptions_user_id` (`user_id`),
+  CONSTRAINT `job_descriptions_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `resume_analyses` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `resume_id` int(11) NOT NULL,
+  `job_description_id` int(11) DEFAULT NULL,
+  `ats_score` float NOT NULL,
+  `score_breakdown` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`score_breakdown`)),
+  `matched_skills` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`matched_skills`)),
+  `missing_keywords` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`missing_keywords`)),
+  `suggestions` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`suggestions`)),
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_resume_analyses_id` (`id`),
+  KEY `ix_resume_analyses_job_description_id` (`job_description_id`),
+  KEY `ix_resume_analyses_resume_id` (`resume_id`),
+  KEY `ix_resume_analyses_user_id` (`user_id`),
+  CONSTRAINT `resume_analyses_ibfk_1` FOREIGN KEY (`job_description_id`) REFERENCES `job_descriptions` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `resume_analyses_ibfk_2` FOREIGN KEY (`resume_id`) REFERENCES `resumes` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `resume_analyses_ibfk_3` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `documents` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `title` varchar(200) NOT NULL,
+  `original_filename` varchar(255) NOT NULL,
+  `file_type` varchar(20) NOT NULL,
+  `role_tag` varchar(100) DEFAULT NULL,
+  `status` varchar(30) NOT NULL,
+  `chunk_count` int(11) NOT NULL,
+  `error_message` text DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_documents_id` (`id`),
+  KEY `ix_documents_role_tag` (`role_tag`),
+  KEY `ix_documents_status` (`status`),
+  KEY `ix_documents_user_id` (`user_id`),
+  CONSTRAINT `documents_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `document_chunks` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `document_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `vector_id` varchar(100) NOT NULL,
+  `chunk_index` int(11) NOT NULL,
+  `page_number` int(11) DEFAULT NULL,
+  `content` text NOT NULL,
+  `chunk_metadata` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`chunk_metadata`)),
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `vector_id` (`vector_id`),
+  KEY `ix_document_chunks_document_id` (`document_id`),
+  KEY `ix_document_chunks_id` (`id`),
+  KEY `ix_document_chunks_user_id` (`user_id`),
+  CONSTRAINT `document_chunks_ibfk_1` FOREIGN KEY (`document_id`) REFERENCES `documents` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `document_chunks_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `coding_questions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `title` varchar(160) NOT NULL,
+  `slug` varchar(160) NOT NULL,
+  `difficulty` varchar(20) NOT NULL,
+  `topic` varchar(80) NOT NULL,
+  `description` text NOT NULL,
+  `examples` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`examples`)),
+  `constraints` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`constraints`)),
+  `starter_code` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`starter_code`)),
+  `test_cases` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`test_cases`)),
+  `is_active` tinyint(1) NOT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `slug` (`slug`),
+  KEY `ix_coding_questions_difficulty` (`difficulty`),
+  KEY `ix_coding_questions_id` (`id`),
+  KEY `ix_coding_questions_topic` (`topic`)
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `coding_submissions` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `coding_question_id` int(11) NOT NULL,
+  `language` varchar(30) NOT NULL,
+  `code` text NOT NULL,
+  `passed_count` int(11) NOT NULL,
+  `total_count` int(11) NOT NULL,
+  `status` varchar(30) NOT NULL,
+  `execution_output` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`execution_output`)),
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_coding_submissions_coding_question_id` (`coding_question_id`),
+  KEY `ix_coding_submissions_id` (`id`),
+  KEY `ix_coding_submissions_user_id` (`user_id`),
+  CONSTRAINT `coding_submissions_ibfk_1` FOREIGN KEY (`coding_question_id`) REFERENCES `coding_questions` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `coding_submissions_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `learning_roadmaps` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `title` varchar(200) NOT NULL,
+  `target_role` varchar(120) NOT NULL,
+  `weak_topics` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`weak_topics`)),
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_learning_roadmaps_id` (`id`),
+  KEY `ix_learning_roadmaps_user_id` (`user_id`),
+  CONSTRAINT `learning_roadmaps_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `learning_tasks` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `roadmap_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `day_number` int(11) NOT NULL,
+  `topic` varchar(120) NOT NULL,
+  `title` varchar(200) NOT NULL,
+  `description` text NOT NULL,
+  `recommended_question_ids` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`recommended_question_ids`)),
+  `is_completed` tinyint(1) NOT NULL,
+  `completed_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_learning_tasks_id` (`id`),
+  KEY `ix_learning_tasks_roadmap_id` (`roadmap_id`),
+  KEY `ix_learning_tasks_user_id` (`user_id`),
+  CONSTRAINT `learning_tasks_ibfk_1` FOREIGN KEY (`roadmap_id`) REFERENCES `learning_roadmaps` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `learning_tasks_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `job_applications` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `company` varchar(160) NOT NULL,
+  `role` varchar(160) NOT NULL,
+  `status` varchar(40) NOT NULL,
+  `applied_date` date NOT NULL,
+  `interview_date` date DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_job_applications_id` (`id`),
+  KEY `ix_job_applications_status` (`status`),
+  KEY `ix_job_applications_user_id` (`user_id`),
+  CONSTRAINT `job_applications_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `alembic_version` (
   `version_num` varchar(32) NOT NULL,
   PRIMARY KEY (`version_num`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-INSERT IGNORE INTO `alembic_version` (`version_num`) VALUES ('7ec70b407f68');
+INSERT IGNORE INTO `alembic_version` (`version_num`) VALUES ('04923b0df19c');
 
 -- Default Job Roles (10)
 INSERT IGNORE INTO `job_roles` (`name`, `is_active`, `created_at`) VALUES ('Python Developer', 1, UTC_TIMESTAMP());
@@ -389,5 +573,12 @@ INSERT INTO `questions` (`question_text`, `role`, `category`, `difficulty`, `exp
 INSERT INTO `questions` (`question_text`, `role`, `category`, `difficulty`, `experience_level`, `expected_concepts`, `evaluation_keywords`, `sample_answer`, `is_active`, `created_at`, `updated_at`) SELECT 'How do you design a multi-parameter interview configuration screen without overwhelming the user?', 'UI/UX Designer', 'Role-based', 'Medium', '1-3 years', '["Logical grouping", "Sensible defaults", "Progressive disclosure"]', '["grouping", "defaults", "progressive disclosure", "chips", "clarity"]', 'Pre-fill sensible defaults, group related choices (Role & Experience, Format & Difficulty, Pacing), use compact segmented buttons for small option sets, and reveal Custom Role input only when selected.', 1, UTC_TIMESTAMP(), UTC_TIMESTAMP() WHERE NOT EXISTS (SELECT 1 FROM `questions` WHERE `question_text` = 'How do you design a multi-parameter interview configuration screen without overwhelming the user?');
 INSERT INTO `questions` (`question_text`, `role`, `category`, `difficulty`, `experience_level`, `expected_concepts`, `evaluation_keywords`, `sample_answer`, `is_active`, `created_at`, `updated_at`) SELECT 'How would you design the Question Bank detail view so candidates can study actively before peeking at the sample answer?', 'UI/UX Designer', 'Role-based', 'Hard', '3-5 years', '["Active recall first", "Collapsible sample answer", "Expected concepts summary"]', '["active recall", "disclosure", "concepts", "keywords", "readability"]', 'Display the question, metadata, and expected concepts upfront, and place the Sample Answer inside an explicit toggle (\'Reveal Sample Answer\') so candidates think through their own answer first.', 1, UTC_TIMESTAMP(), UTC_TIMESTAMP() WHERE NOT EXISTS (SELECT 1 FROM `questions` WHERE `question_text` = 'How would you design the Question Bank detail view so candidates can study actively before peeking at the sample answer?');
 INSERT INTO `questions` (`question_text`, `role`, `category`, `difficulty`, `experience_level`, `expected_concepts`, `evaluation_keywords`, `sample_answer`, `is_active`, `created_at`, `updated_at`) SELECT 'How do you measure whether a redesign of an interview preparation workflow actually succeeded?', 'UI/UX Designer', 'Role-based', 'Hard', '5+ years', '["Task completion rate", "Time to configure", "Error/abandonment drop"]', '["completion rate", "time on task", "drop-off", "usability", "metrics"]', 'Track configuration completion rate, time-to-first-interview, form validation error frequency, and qualitative user confidence feedback.', 1, UTC_TIMESTAMP(), UTC_TIMESTAMP() WHERE NOT EXISTS (SELECT 1 FROM `questions` WHERE `question_text` = 'How do you measure whether a redesign of an interview preparation workflow actually succeeded?');
+
+-- Seeded Coding Interview Problems
+INSERT INTO `coding_questions` (`slug`, `title`, `difficulty`, `topic`, `description`, `constraints`, `examples`, `starter_code`, `test_cases`, `is_active`, `created_at`) SELECT 'two-sum', 'Two Sum', 'Easy', 'Arrays & Hashing', 'Given an array of integers nums and an integer target, return the indices of the two numbers such that they add up to target. You may assume each input has exactly one solution.', '["2 <= nums.length <= 10^4", "-10^9 <= nums[i], target <= 10^9"]', '[{"input": "nums = [2, 7, 11, 15], target = 9", "output": "[0, 1]"}, {"input": "nums = [3, 2, 4], target = 6", "output": "[1, 2]"}]', '{"python": "def solve(nums, target):\\n    # Return [i, j]\\n    seen = {}\\n    for i, num in enumerate(nums):\\n        if target - num in seen:\\n            return [seen[target - num], i]\\n        seen[num] = i\\n    return []\\n", "javascript": "function solve(nums, target) {\\n  const seen = new Map();\\n  for (let i = 0; i < nums.length; i++) {\\n    const comp = target - nums[i];\\n    if (seen.has(comp)) return [seen.get(comp), i];\\n    seen.set(nums[i], i);\\n  }\\n  return [];\\n}\\n", "java": "import java.util.*;\\npublic class Solution {\\n    public static int[] solve(int[] nums, int target) {\\n        Map<Integer, Integer> seen = new HashMap<>();\\n        for (int i = 0; i < nums.length; i++) {\\n            int comp = target - nums[i];\\n            if (seen.containsKey(comp)) return new int[]{seen.get(comp), i};\\n            seen.put(nums[i], i);\\n        }\\n        return new int[]{};\\n    }\\n}\\n"}', '[{"args": [[2, 7, 11, 15], 9], "expected": [0, 1]}, {"args": [[3, 2, 4], 6], "expected": [1, 2]}, {"args": [[3, 3], 6], "expected": [0, 1]}]', 1, UTC_TIMESTAMP() WHERE NOT EXISTS (SELECT 1 FROM `coding_questions` WHERE `slug` = 'two-sum');
+INSERT INTO `coding_questions` (`slug`, `title`, `difficulty`, `topic`, `description`, `constraints`, `examples`, `starter_code`, `test_cases`, `is_active`, `created_at`) SELECT 'valid-parentheses', 'Valid Parentheses', 'Easy', 'Stack', 'Given a string s containing just the characters \'(\', \')\', \'{\', \'}\', \'[\' and \']\', determine if the input string is valid.', '["1 <= s.length <= 10^4"]', '[{"input": "s = \'()[]{}\'", "output": "true"}, {"input": "s = \'(]\'", "output": "false"}]', '{"python": "def solve(s):\\n    stack = []\\n    pairs = {\')\': \'(\', \']\': \'[\', \'}\': \'{\'}\\n    for ch in s:\\n        if ch in pairs:\\n            if not stack or stack.pop() != pairs[ch]:\\n                return False\\n        else:\\n            stack.append(ch)\\n    return len(stack) == 0\\n", "javascript": "function solve(s) {\\n  const stack = [];\\n  const pairs = { \')\': \'(\', \']\': \'[\', \'}\': \'{\' };\\n  for (const ch of s) {\\n    if (pairs[ch]) {\\n      if (stack.pop() !== pairs[ch]) return false;\\n    } else {\\n      stack.push(ch);\\n    }\\n  }\\n  return stack.length === 0;\\n}\\n", "java": "import java.util.*;\\npublic class Solution {\\n    public static boolean solve(String s) {\\n        Deque<Character> stack = new ArrayDeque<>();\\n        for (char ch : s.toCharArray()) {\\n            if (ch == \'(\' || ch == \'[\' || ch == \'{\') stack.push(ch);\\n            else {\\n                if (stack.isEmpty()) return false;\\n                char top = stack.pop();\\n                if ((ch == \')\' && top != \'(\') || (ch == \']\' && top != \'[\') || (ch == \'}\' && top != \'{\')) return false;\\n            }\\n        }\\n        return stack.isEmpty();\\n    }\\n}\\n"}', '[{"args": ["()[]{}"], "expected": true}, {"args": ["(]"], "expected": false}, {"args": ["({[]})"], "expected": true}]', 1, UTC_TIMESTAMP() WHERE NOT EXISTS (SELECT 1 FROM `coding_questions` WHERE `slug` = 'valid-parentheses');
+INSERT INTO `coding_questions` (`slug`, `title`, `difficulty`, `topic`, `description`, `constraints`, `examples`, `starter_code`, `test_cases`, `is_active`, `created_at`) SELECT 'maximum-subarray-sum', 'Maximum Subarray Sum', 'Medium', 'Dynamic Programming', 'Given an integer array nums, find the contiguous subarray with the largest sum and return its sum.', '["1 <= nums.length <= 10^5", "-10^4 <= nums[i] <= 10^4"]', '[{"input": "nums = [-2,1,-3,4,-1,2,1,-5,4]", "output": "6"}, {"input": "nums = [1]", "output": "1"}]', '{"python": "def solve(nums):\\n    best = cur = nums[0]\\n    for x in nums[1:]:\\n        cur = max(x, cur + x)\\n        best = max(best, cur)\\n    return best\\n", "javascript": "function solve(nums) {\\n  let best = nums[0], cur = nums[0];\\n  for (let i = 1; i < nums.length; i++) {\\n    cur = Math.max(nums[i], cur + nums[i]);\\n    best = Math.max(best, cur);\\n  }\\n  return best;\\n}\\n", "java": "public class Solution {\\n    public static int solve(int[] nums) {\\n        int best = nums[0], cur = nums[0];\\n        for (int i = 1; i < nums.length; i++) {\\n            cur = Math.max(nums[i], cur + nums[i]);\\n            best = Math.max(best, cur);\\n        }\\n        return best;\\n    }\\n}\\n"}', '[{"args": [[-2, 1, -3, 4, -1, 2, 1, -5, 4]], "expected": 6}, {"args": [[1]], "expected": 1}, {"args": [[5, 4, -1, 7, 8]], "expected": 23}]', 1, UTC_TIMESTAMP() WHERE NOT EXISTS (SELECT 1 FROM `coding_questions` WHERE `slug` = 'maximum-subarray-sum');
+INSERT INTO `coding_questions` (`slug`, `title`, `difficulty`, `topic`, `description`, `constraints`, `examples`, `starter_code`, `test_cases`, `is_active`, `created_at`) SELECT 'binary-search', 'Binary Search', 'Easy', 'Binary Search', 'Given a sorted array of integers nums and an integer target, return the index of target if found, or -1 otherwise. Must run in O(log n) time.', '["1 <= nums.length <= 10^4", "All integers in nums are unique and sorted ascending"]', '[{"input": "nums = [-1,0,3,5,9,12], target = 9", "output": "4"}, {"input": "nums = [-1,0,3,5,9,12], target = 2", "output": "-1"}]', '{"python": "def solve(nums, target):\\n    lo, hi = 0, len(nums) - 1\\n    while lo <= hi:\\n        mid = (lo + hi) // 2\\n        if nums[mid] == target:\\n            return mid\\n        if nums[mid] < target:\\n            lo = mid + 1\\n        else:\\n            hi = mid - 1\\n    return -1\\n", "javascript": "function solve(nums, target) {\\n  let lo = 0, hi = nums.length - 1;\\n  while (lo <= hi) {\\n    const mid = Math.floor((lo + hi) / 2);\\n    if (nums[mid] === target) return mid;\\n    if (nums[mid] < target) lo = mid + 1;\\n    else hi = mid - 1;\\n  }\\n  return -1;\\n}\\n", "java": "public class Solution {\\n    public static int solve(int[] nums, int target) {\\n        int lo = 0, hi = nums.length - 1;\\n        while (lo <= hi) {\\n            int mid = lo + (hi - lo) / 2;\\n            if (nums[mid] == target) return mid;\\n            if (nums[mid] < target) lo = mid + 1;\\n            else hi = mid - 1;\\n        }\\n        return -1;\\n    }\\n}\\n"}', '[{"args": [[-1, 0, 3, 5, 9, 12], 9], "expected": 4}, {"args": [[-1, 0, 3, 5, 9, 12], 2], "expected": -1}, {"args": [[5], 5], "expected": 0}]', 1, UTC_TIMESTAMP() WHERE NOT EXISTS (SELECT 1 FROM `coding_questions` WHERE `slug` = 'binary-search');
+INSERT INTO `coding_questions` (`slug`, `title`, `difficulty`, `topic`, `description`, `constraints`, `examples`, `starter_code`, `test_cases`, `is_active`, `created_at`) SELECT 'merge-intervals', 'Merge Intervals', 'Medium', 'Intervals & Sorting', 'Given an array of intervals where intervals[i] = [start_i, end_i], merge all overlapping intervals and return an array of the non-overlapping intervals.', '["1 <= intervals.length <= 10^4"]', '[{"input": "intervals = [[1,3],[2,6],[8,10],[15,18]]", "output": "[[1,6],[8,10],[15,18]]"}]', '{"python": "def solve(intervals):\\n    intervals.sort(key=lambda x: x[0])\\n    merged = [intervals[0][:]]\\n    for start, end in intervals[1:]:\\n        if start <= merged[-1][1]:\\n            merged[-1][1] = max(merged[-1][1], end)\\n        else:\\n            merged.append([start, end])\\n    return merged\\n", "javascript": "function solve(intervals) {\\n  intervals.sort((a, b) => a[0] - b[0]);\\n  const merged = [[...intervals[0]]];\\n  for (let i = 1; i < intervals.length; i++) {\\n    const [s, e] = intervals[i];\\n    const last = merged[merged.length - 1];\\n    if (s <= last[1]) last[1] = Math.max(last[1], e);\\n    else merged.push([s, e]);\\n  }\\n  return merged;\\n}\\n", "java": "import java.util.*;\\npublic class Solution {\\n    public static int[][] solve(int[][] intervals) {\\n        Arrays.sort(intervals, Comparator.comparingInt(a -> a[0]));\\n        List<int[]> res = new ArrayList<>();\\n        res.add(new int[]{intervals[0][0], intervals[0][1]});\\n        for (int i = 1; i < intervals.length; i++) {\\n            int[] last = res.get(res.size() - 1);\\n            if (intervals[i][0] <= last[1]) last[1] = Math.max(last[1], intervals[i][1]);\\n            else res.add(new int[]{intervals[i][0], intervals[i][1]});\\n        }\\n        return res.toArray(new int[0][]);\\n    }\\n}\\n"}', '[{"args": [[[1, 3], [2, 6], [8, 10], [15, 18]]], "expected": [[1, 6], [8, 10], [15, 18]]}, {"args": [[[1, 4], [4, 5]]], "expected": [[1, 5]]}]', 1, UTC_TIMESTAMP() WHERE NOT EXISTS (SELECT 1 FROM `coding_questions` WHERE `slug` = 'merge-intervals');
 
 SET FOREIGN_KEY_CHECKS = 1;

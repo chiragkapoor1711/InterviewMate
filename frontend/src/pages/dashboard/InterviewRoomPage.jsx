@@ -157,7 +157,7 @@ export function InterviewRoomPage() {
       activePromptText &&
       tts.isSupported
     ) {
-      tts.play(activePromptText);
+      tts.play(activePromptText, session?.language === "hi" ? "hi-IN" : "en-US");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeOrderIndex, Boolean(pendingFollowUp), session?.status]);
@@ -184,7 +184,7 @@ export function InterviewRoomPage() {
         }
         return updated;
       });
-    });
+    }, session?.language === "hi" ? "hi-IN" : "en-US");
   };
 
   const handleSubmit = async (e) => {
@@ -361,6 +361,12 @@ export function InterviewRoomPage() {
               {session.effective_role} · {session.experience_level}
             </p>
             <Badge variant="navy">{session.answer_mode} Mode</Badge>
+            <Badge variant="neutral">
+              {session.language === "hi" ? "Hindi" : "English"}
+            </Badge>
+            {session.current_difficulty && (
+              <Badge variant="teal">Adaptive: {session.current_difficulty}</Badge>
+            )}
           </div>
           <h1 className="mt-1 font-display text-xl font-bold text-[var(--text-primary)] sm:text-2xl">
             {session.title}
@@ -504,7 +510,12 @@ export function InterviewRoomPage() {
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => tts.play(activePromptText)}
+                    onClick={() =>
+                      tts.play(
+                        activePromptText,
+                        session?.language === "hi" ? "hi-IN" : "en-US"
+                      )
+                    }
                   >
                     <Volume2 className="h-3.5 w-3.5" />
                     Read Aloud
@@ -513,7 +524,12 @@ export function InterviewRoomPage() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => tts.replay(activePromptText)}
+                  onClick={() =>
+                    tts.replay(
+                      activePromptText,
+                      session?.language === "hi" ? "hi-IN" : "en-US"
+                    )
+                  }
                   title="Replay question"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />

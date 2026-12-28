@@ -129,6 +129,7 @@ class InterviewConfigPayload(BaseModel):
 
 class ConfigureInterviewRequest(InterviewConfigPayload):
     save_as_default: bool = False
+    language: str = Field(default="en", pattern="^(en|hi)$")
 
 
 class InterviewResponse(BaseModel):
@@ -142,6 +143,7 @@ class InterviewResponse(BaseModel):
     difficulty: str
     question_count: int
     answer_mode: str
+    language: str = "en"
     duration_minutes: int
     status: str
     answered_count: int = 0
@@ -171,6 +173,7 @@ class InterviewSessionDetail(InterviewResponse):
     expires_at: datetime | None
     elapsed_seconds: int | None
     current_question_index: int
+    current_difficulty: str | None = None
     server_now: datetime
     questions: list[SessionQuestionItem]
 

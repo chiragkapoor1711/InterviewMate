@@ -17,6 +17,11 @@ import { PrivacyPage } from "../pages/PrivacyPage";
 import { ResetPasswordPage } from "../pages/ResetPasswordPage";
 import { SignupPage } from "../pages/SignupPage";
 import { TermsPage } from "../pages/TermsPage";
+import { ResumeAnalyzerPage } from "../pages/dashboard/ResumeAnalyzerPage";
+import { KnowledgeAssistantPage } from "../pages/dashboard/KnowledgeAssistantPage";
+import { CodingInterviewPage } from "../pages/dashboard/CodingInterviewPage";
+import { RoadmapPage } from "../pages/dashboard/RoadmapPage";
+import { JobTrackerPage } from "../pages/dashboard/JobTrackerPage";
 import { AdminDashboardPage } from "../pages/dashboard/AdminDashboardPage";
 import { DashboardOverviewPage } from "../pages/dashboard/DashboardOverviewPage";
 import { DashboardProfilePage } from "../pages/dashboard/DashboardProfilePage";
@@ -87,6 +92,11 @@ export function AppRoutes() {
         <Route path="questions" element={<QuestionBankPage />} />
         <Route path="questions/:id" element={<QuestionDetailPage />} />
         <Route path="performance" element={<PerformancePage />} />
+        <Route path="resume-analyzer" element={<ResumeAnalyzerPage />} />
+        <Route path="assistant" element={<KnowledgeAssistantPage />} />
+        <Route path="coding" element={<CodingInterviewPage />} />
+        <Route path="roadmap" element={<RoadmapPage />} />
+        <Route path="applications" element={<JobTrackerPage />} />
         <Route path="profile" element={<DashboardProfilePage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route

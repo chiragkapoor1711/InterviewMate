@@ -14,11 +14,12 @@ export function useTextToSpeech() {
   }, [isSupported]);
 
   const play = useCallback(
-    (text) => {
+    (text, lang = "en-US") => {
       if (!isSupported || !text) return;
       window.speechSynthesis.cancel();
 
       const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = lang;
       utterance.rate = rate;
       utterance.onstart = () => setIsSpeaking(true);
       utterance.onend = () => setIsSpeaking(false);
@@ -30,9 +31,9 @@ export function useTextToSpeech() {
   );
 
   const replay = useCallback(
-    (text) => {
+    (text, lang = "en-US") => {
       stop();
-      play(text);
+      play(text, lang);
     },
     [play, stop]
   );

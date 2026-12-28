@@ -68,6 +68,7 @@ def _to_interview_response(
         difficulty=row.difficulty,
         question_count=row.question_count,
         answer_mode=row.answer_mode,
+        language=row.language or "en",
         duration_minutes=row.duration_minutes,
         status=row.status,
         answered_count=answered_count,
@@ -111,6 +112,7 @@ def _to_session_detail(row: Interview) -> InterviewSessionDetail:
         difficulty=row.difficulty,
         question_count=row.question_count,
         answer_mode=row.answer_mode,
+        language=row.language or "en",
         duration_minutes=row.duration_minutes,
         status=row.status,
         answered_count=answered_count,
@@ -121,6 +123,7 @@ def _to_session_detail(row: Interview) -> InterviewSessionDetail:
         expires_at=row.expires_at,
         elapsed_seconds=row.elapsed_seconds,
         current_question_index=row.current_question_index,
+        current_difficulty=row.current_difficulty or row.difficulty,
         server_now=datetime.now(timezone.utc),
         questions=questions,
     )
@@ -357,8 +360,10 @@ def start_interview_session(
         difficulty=payload.difficulty,
         question_count=len(questions),
         answer_mode=payload.answer_mode,
+        language=payload.language,
         duration_minutes=payload.duration_minutes,
         status="in_progress",
+        current_difficulty=payload.difficulty,
         current_question_index=0,
         started_at=now,
         expires_at=expires_at,
@@ -473,6 +478,14 @@ def submit_interview_answer(
     target.is_submitted = True
     target.submitted_at = now
     interview.current_question_index = payload.order_index
+
+    # Adaptive difficulty adjustment based on answer depth
+    word_len = len(payload.answer_text.split())
+    cur_diff = interview.current_difficulty or interview.difficulty
+    if word_len >= 45:
+        interview.current_difficulty = "Hard" if cur_diff in {"Medium", "Hard"} else "Medium"
+    elif word_len < 15:
+        interview.current_difficulty = "Easy" if cur_diff in {"Easy", "Medium"} else "Medium"
 
     # Generate dynamic follow-up question based on the candidate's answer
     provider = get_ai_provider()

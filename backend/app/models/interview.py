@@ -26,10 +26,12 @@ class Interview(Base):
     difficulty: Mapped[str] = mapped_column(String(20), nullable=False)
     question_count: Mapped[int] = mapped_column(Integer, nullable=False)
     answer_mode: Mapped[str] = mapped_column(String(20), nullable=False)
+    language: Mapped[str] = mapped_column(String(10), default="en", nullable=False)
     duration_minutes: Mapped[int] = mapped_column(Integer, nullable=False)
     status: Mapped[str] = mapped_column(
         String(30), default="configured", nullable=False, index=True
     )
+    current_difficulty: Mapped[str | None] = mapped_column(String(20), nullable=True)
     current_question_index: Mapped[int] = mapped_column(
         Integer, default=0, nullable=False
     )

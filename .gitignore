@@ -5,6 +5,10 @@
 backend/.env
 frontend/.env
 
+# Local uploaded files & vector store
+backend/storage/
+backend/chroma_db/
+
 # Python
 __pycache__/
 *.py[cod]

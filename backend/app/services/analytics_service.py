@@ -36,6 +36,9 @@ class ActivityDayItem(BaseModel):
 
 class PerformanceAnalyticsResponse(BaseModel):
     average_score: float | None
+    technical_score: float | None = None
+    communication_score: float | None = None
+    problem_solving_score: float | None = None
     total_interviews: int
     completed_interviews: int
     score_progression: list[ScoreProgressionItem]
@@ -88,12 +91,21 @@ def get_user_performance_analytics(
     cat_buckets: dict[str, list[float]] = defaultdict(list)
     matched_counter: Counter[str] = Counter()
     missing_counter: Counter[str] = Counter()
+    tech_pcts: list[float] = []
+    comm_pcts: list[float] = []
+    ps_pcts: list[float] = []
 
     for r in rows:
         if r.status in {"completed", "abandoned"}:
             for sq in r.session_questions:
                 if sq.score is not None and sq.question is not None:
                     cat_buckets[sq.question.category].append(sq.score)
+                if sq.accuracy_score is not None and sq.keyword_score is not None:
+                    tech_pcts.append(((sq.accuracy_score + sq.keyword_score) / 55.0) * 100.0)
+                if sq.clarity_score is not None:
+                    comm_pcts.append((sq.clarity_score / 20.0) * 100.0)
+                if sq.completeness_score is not None:
+                    ps_pcts.append((sq.completeness_score / 25.0) * 100.0)
                 for c in sq.matched_concepts or []:
                     matched_counter[c] += 1
                 for c in sq.missing_concepts or []:
@@ -141,6 +153,9 @@ def get_user_performance_analytics(
 
     return PerformanceAnalyticsResponse(
         average_score=average_score,
+        technical_score=round(sum(tech_pcts) / len(tech_pcts), 1) if tech_pcts else None,
+        communication_score=round(sum(comm_pcts) / len(comm_pcts), 1) if comm_pcts else None,
+        problem_solving_score=round(sum(ps_pcts) / len(ps_pcts), 1) if ps_pcts else None,
         total_interviews=total_interviews,
         completed_interviews=completed_interviews,
         score_progression=score_progression,

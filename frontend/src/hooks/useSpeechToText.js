@@ -42,7 +42,7 @@ export function useSpeechToText() {
   }, []);
 
   const startListening = useCallback(
-    (onFinalTranscript) => {
+    (onFinalTranscript, lang = "en-US") => {
       if (!RecognitionClass) {
         setError(
           "Speech-to-Text is not supported in this browser. Please use the text editor."
@@ -56,7 +56,7 @@ export function useSpeechToText() {
 
       try {
         const recognition = new RecognitionClass();
-        recognition.lang = "en-US";
+        recognition.lang = lang;
         recognition.continuous = true;
         recognition.interimResults = true;
 
