@@ -1,0 +1,1 @@
+"""InterviewMate backend application package."""
