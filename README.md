@@ -16,7 +16,13 @@
   - **Voice, Text, & Both Modes**: Voice mode auto-reads questions/follow-ups via `SpeechSynthesis` and transcribes speech via `SpeechRecognition` (with editable transcripts and text fallback).
   - **Server-Synced Timer & Resume**: Preserves progress and timer across page refreshes.
 - **Real LLM Evaluation & PDF Reports**: 100-point rubric (`Keywords 30`, `Completeness 25`, `Expected Concepts 25`, `Clarity/Structure 20`) evaluated by Gemini LLM (or `MockAIProvider` in offline mode), plus downloadable ReportLab PDF reports.
-- **Interview History & Recharts Analytics**: Paginated/filtered history with delete confirmation, plus Recharts score progression, category performance, and strongest/weakest skills.
+- **Interview History & Advanced Recharts Analytics**: Paginated/filtered history with delete confirmation, plus Recharts score progression, category performance, Technical / Communication / Problem-Solving sub-scores, and strongest/weakest skills.
+- **Resume Analyzer & ATS / JD Matching (`/dashboard/resume-analyzer`)**: Upload PDF/DOCX resumes, extract sections (skills, education, experience, projects), compute explainable ATS compatibility scores, and run Job Description skill-gap comparisons.
+- **RAG Knowledge Assistant (`/dashboard/assistant`)**: Upload private PDF/DOCX study notes, chunk & index locally (`backend/chroma_db/`) with strict per-user isolation, filter by `role_tag`, and ask grounded questions with source citations and insufficient-context detection.
+- **Adaptive & Multilingual Mock Interviewer**: Dynamically adjusts `current_difficulty` based on answer depth and supports English (`en`) and Hindi (`hi`) in both text and browser SpeechSynthesis/SpeechRecognition modes.
+- **Live Coding Lab (`/dashboard/coding`)**: In-browser code editor for Python, JavaScript, and Java with isolated subprocess sandbox execution, timeout & security guards, predefined test-case evaluation, and submission history.
+- **Personalized Learning Roadmap (`/dashboard/roadmap`)**: Analyzes weak interview topics to generate a 5-day task plan with completion tracking and direct Question Bank links.
+- **Job Application Tracker (`/dashboard/applications`)**: Track applications across `Applied`, `Shortlisted`, `Interview Scheduled`, `Selected`, and `Rejected` with interview dates, notes, and pipeline statistics.
 - **Dynamic Admin Dashboard (`/dashboard/admin`)**: Role-based (`admin`) control panel with live platform overview, user search/details/role/activation management, platform interview monitor, question bank CRUD, job role & category management, and contact inquiry viewer.
 
 ---
@@ -24,8 +30,8 @@
 ## Technology Stack
 
 - **Frontend**: React 19 (JavaScript), Vite, Tailwind CSS v4, React Router, Axios, Framer Motion, Recharts, Lucide React
-- **Backend**: FastAPI, SQLAlchemy 2.0, Pydantic v2, Alembic, PyMySQL, PyJWT, bcrypt, ReportLab, httpx
-- **AI Provider**: Google Gemini (`gemini-3.5-flash-lite`) via `AIProvider` abstraction (`MockAIProvider` fallback available)
+- **Backend**: FastAPI, SQLAlchemy 2.0, Pydantic v2, Alembic, PyMySQL, PyJWT, bcrypt, ReportLab, httpx, pypdf, python-docx
+- **AI & RAG**: Google Gemini (`gemini-3.5-flash-lite`) via `AIProvider` abstraction (`MockAIProvider` fallback available), `langchain-text-splitters`, `scikit-learn` (`HashingVectorizer`), `numpy` local vector store (`backend/chroma_db/`)
 - **Database**: MySQL / MariaDB (local XAMPP or managed MySQL with SSL)
 - **Testing**: Pytest + FastAPI TestClient
 
@@ -81,7 +87,7 @@ Import [database/interviewmate_setup.sql](database/interviewmate_setup.sql) dire
 ```powershell
 mysql -u root -p < database/interviewmate_setup.sql
 ```
-This creates the `interviewmate` database, all tables, `alembic_version`, 10 default job roles, 5 default categories, and all 200 seeded questions.
+This creates the `interviewmate` database, all tables, `alembic_version`, 10 default job roles, 5 default categories, 200 seeded interview questions, and 5 seeded coding interview problems.
 
 ### Option B — Alembic Migrations + Python Seeders
 ```sql
@@ -92,6 +98,7 @@ cd backend
 .\.venv\Scripts\alembic.exe upgrade head
 .\.venv\Scripts\python.exe -m app.seeds.seed_catalog
 .\.venv\Scripts\python.exe -m app.seeds.seed_questions
+.\.venv\Scripts\python.exe -m app.seeds.seed_coding
 ```
 
 ---
