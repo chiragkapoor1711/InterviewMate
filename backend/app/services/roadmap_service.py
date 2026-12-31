@@ -1,14 +1,112 @@
+import json
 from collections import Counter
 from datetime import datetime, timezone
 from fastapi import status
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.ai.ai_factory import get_ai_provider
 from app.core.exceptions import AppException
 from app.models.interview import Interview
 from app.models.question import Question
 from app.models.roadmap import LearningRoadmap, LearningTask
 from app.schemas.roadmap import LearningRoadmapResponse, LearningTaskResponse
+
+_ROLE_DEFAULT_TOPICS: dict[str, list[str]] = {
+    "Software Engineer": [
+        "Data Structures & Complexity Analysis",
+        "Database Indexing & Query Optimization",
+        "REST API Design & Pagination Strategies",
+        "Concurrency, Caching & System Design",
+        "Behavioral STAR Stories & Code Walkthroughs",
+    ],
+    "Backend Developer": [
+        "RESTful APIs, Auth & Rate Limiting",
+        "SQL Joins, Indexing & Transactions",
+        "Caching (Redis) & Async Job Queues",
+        "Microservices, Concurrency & Error Handling",
+        "System Design Trade-offs & Behavioral Prep",
+    ],
+    "Frontend Developer": [
+        "JavaScript Event Loop, Closures & Async/Await",
+        "React State, Hooks & Rendering Performance",
+        "CSS Layout (Flexbox/Grid) & Responsive Design",
+        "Web Accessibility, Security (XSS/CSRF) & Caching",
+        "Component Architecture & Behavioral Prep",
+    ],
+    "Python Developer": [
+        "Python Data Model, Generators & Decorators",
+        "Concurrency (asyncio, Threading & Multiprocessing)",
+        "FastAPI / Django ORM & Query Optimization",
+        "Testing (Pytest), Typing & Packaging",
+        "System Design & Behavioral STAR Prep",
+    ],
+}
+
+
+def _fallback_day_topics(topic: str, target_role: str) -> str:
+    lower = topic.lower()
+    if "pagination" in lower:
+        bullets = [
+            "Offset/Limit vs. Cursor (Keyset) pagination trade-offs",
+            "Designing consistent sort keys and handling concurrent inserts",
+            "Response metadata (next_cursor, has_more, total_count costs)",
+            "Indexing ORDER BY columns for fast page queries",
+        ]
+    elif "index" in lower or "query" in lower or "database" in lower or "sql" in lower:
+        bullets = [
+            "B-Tree vs. Hash indexes and composite index column order",
+            "Reading EXPLAIN plans to spot full table scans",
+            "Avoiding N+1 queries with joins and eager loading",
+            "Transactions, isolation levels, and deadlock prevention",
+        ]
+    elif "rest" in lower or "api" in lower:
+        bullets = [
+            "Resource naming, HTTP methods, and idempotency",
+            "Status codes, validation errors, and versioning strategies",
+            "Authentication (JWT/OAuth2) and rate limiting patterns",
+            "Payload design, filtering, sorting, and caching headers",
+        ]
+    elif "concurren" in lower or "async" in lower or "thread" in lower:
+        bullets = [
+            "Processes vs. threads vs. async event loops",
+            "Race conditions, locks/mutexes, and atomic operations",
+            "Thread pools, connection pools, and backpressure",
+            "Debugging deadlocks and timeout handling",
+        ]
+    else:
+        bullets = [
+            f"Core concepts and mental models of {topic}",
+            f"Common {target_role} real-world use cases and trade-offs",
+            f"Edge cases, failure modes, and performance considerations",
+            f"Walk through 2-3 practical examples aloud",
+        ]
+    return "\n".join(f"• {b}" for b in bullets)
+
+
+def _generate_ai_day_plans(
+    target_role: str, weak_topics: list[str]
+) -> list[dict] | None:
+    provider = get_ai_provider()
+    if not (provider.is_llm and hasattr(provider, "_call_gemini")):
+        return None
+    prompt = (
+        f"Create a practical 5-day interview study roadmap for a '{target_role}' candidate. "
+        f"Focus on these priority topics: {', '.join(weak_topics)}.\n"
+        "Return ONLY a JSON array of 5 objects, one for each day (1 to 5), each with:\n"
+        '- "day": integer (1 to 5)\n'
+        '- "topic": string (short topic name)\n'
+        '- "title": string (e.g. "Day 1: Pagination & API Design")\n'
+        '- "subtopics": array of 3 to 4 concise, specific sub-topics/concepts to study that day\n'
+    )
+    try:
+        raw = provider._call_gemini(prompt, json_mode=True, timeout=15.0)
+        parsed = json.loads(raw)
+        if isinstance(parsed, list) and len(parsed) == 5:
+            return parsed
+    except Exception:
+        return None
+    return None
 
 
 def _to_roadmap_response(rm: LearningRoadmap) -> LearningRoadmapResponse:
@@ -50,15 +148,18 @@ def generate_personalized_roadmap(
     if missing_counter:
         weak_topics = [topic for topic, _ in missing_counter.most_common(5)]
     else:
-        weak_topics = [
-            "Core Technical Fundamentals",
-            "Problem Decomposition & Edge Cases",
-            "System Trade-offs & Scalability",
-            "STAR Behavioral Storytelling",
-            "Timed Mock Rehearsal",
-        ]
+        weak_topics = _ROLE_DEFAULT_TOPICS.get(
+            target_role,
+            [
+                "Core Technical Fundamentals",
+                "Problem Decomposition & Edge Cases",
+                "Database & API Design Patterns",
+                "System Trade-offs & Scalability",
+                "STAR Behavioral Storytelling",
+            ],
+        )
 
-    # Recommend relevant questions from MySQL Question Bank
+    # Keep recommended question IDs in DB for compatibility, without forcing UI redirects
     role_questions = db.scalars(
         select(Question)
         .where(Question.is_active.is_(True), Question.role == target_role)
@@ -70,6 +171,7 @@ def generate_personalized_roadmap(
         ).all()
 
     q_ids = [q.id for q in role_questions]
+    ai_days = _generate_ai_day_plans(target_role, weak_topics)
 
     roadmap = LearningRoadmap(
         user_id=user_id,
@@ -81,19 +183,30 @@ def generate_personalized_roadmap(
     db.flush()
 
     for day_idx in range(1, 6):
-        topic = weak_topics[(day_idx - 1) % len(weak_topics)]
+        fallback_topic = weak_topics[(day_idx - 1) % len(weak_topics)]
         rec_slice = q_ids[(day_idx - 1) * 2 : (day_idx - 1) * 2 + 2] or q_ids[:2]
+
+        ai_day = ai_days[day_idx - 1] if ai_days else None
+        if isinstance(ai_day, dict) and ai_day.get("subtopics"):
+            topic = str(ai_day.get("topic") or fallback_topic)[:120]
+            title = str(ai_day.get("title") or f"Day {day_idx}: {topic}")[:200]
+            subtopics = [str(s).strip() for s in ai_day["subtopics"] if str(s).strip()]
+            description = "\n".join(f"• {s}" for s in subtopics) or _fallback_day_topics(
+                topic, target_role
+            )
+        else:
+            topic = fallback_topic
+            title = f"Day {day_idx}: {topic}"
+            description = _fallback_day_topics(topic, target_role)
+
         db.add(
             LearningTask(
                 roadmap_id=roadmap.id,
                 user_id=user_id,
                 day_number=day_idx,
                 topic=topic,
-                title=f"Day {day_idx}: Master {topic}",
-                description=(
-                    f"Review core principles of '{topic}' and practice the recommended "
-                    f"Question Bank prompts for {target_role}."
-                ),
+                title=title,
+                description=description,
                 recommended_question_ids=rec_slice,
                 is_completed=False,
             )

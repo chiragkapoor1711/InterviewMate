@@ -33,6 +33,13 @@ function formatClock(totalSeconds) {
   return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 }
 
+function parseUtcDate(value) {
+  if (!value) return null;
+  const str = String(value);
+  const hasTz = /([zZ]|[+-]\d{2}:\d{2})$/.test(str);
+  return new Date(hasTz ? str : `${str}Z`);
+}
+
 export function InterviewRoomPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -85,11 +92,9 @@ export function InterviewRoomPage() {
     (data) => {
       setSession(data);
       if (data.status === "in_progress" && data.expires_at && data.server_now) {
-        const diff = Math.floor(
-          (new Date(data.expires_at).getTime() -
-            new Date(data.server_now).getTime()) /
-            1000
-        );
+        const exp = parseUtcDate(data.expires_at);
+        const now = parseUtcDate(data.server_now);
+        const diff = Math.floor((exp.getTime() - now.getTime()) / 1000);
         setRemainingSeconds(Math.max(0, diff));
       }
       const fu = data.questions?.find(
@@ -143,7 +148,7 @@ export function InterviewRoomPage() {
       setRemainingSeconds((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(timer);
-  }, [session]);
+  }, [session?.id, session?.status]);
 
   // Auto-read prompt aloud in Voice mode when question or follow-up changes
   useEffect(() => {
@@ -361,9 +366,6 @@ export function InterviewRoomPage() {
               {session.effective_role} · {session.experience_level}
             </p>
             <Badge variant="navy">{session.answer_mode} Mode</Badge>
-            <Badge variant="neutral">
-              {session.language === "hi" ? "Hindi" : "English"}
-            </Badge>
             {session.current_difficulty && (
               <Badge variant="teal">Adaptive: {session.current_difficulty}</Badge>
             )}

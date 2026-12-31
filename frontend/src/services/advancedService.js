@@ -5,7 +5,7 @@ export async function uploadResume(file) {
   const formData = new FormData();
   formData.append("file", file);
   const res = await apiClient.post("/api/v1/resumes/upload", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+    timeout: 30000,
   });
   return res.data;
 }
@@ -37,7 +37,7 @@ export async function uploadRagDocument(file, title, roleTag) {
   if (title) formData.append("title", title);
   if (roleTag) formData.append("role_tag", roleTag);
   const res = await apiClient.post("/api/v1/rag/documents/upload", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
+    timeout: 30000,
   });
   return res.data;
 }
@@ -53,7 +53,9 @@ export async function deleteRagDocument(id) {
 }
 
 export async function askRagAssistant(payload) {
-  const res = await apiClient.post("/api/v1/rag/ask", payload);
+  const res = await apiClient.post("/api/v1/rag/ask", payload, {
+    timeout: 30000,
+  });
   return res.data;
 }
 

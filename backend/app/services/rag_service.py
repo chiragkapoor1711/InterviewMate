@@ -248,14 +248,19 @@ def ask_knowledge_assistant(
             sources=[],
         )
 
-    # Strict user_id isolation + optional role_tag metadata filter
+    # Strict user_id isolation + optional case-insensitive role_tag filter
+    req_role = (
+        payload.role_tag.strip().lower()
+        if payload.role_tag and payload.role_tag.strip()
+        else None
+    )
     candidate_indices = [
         i
         for i, m in enumerate(meta)
         if m.get("user_id") == user_id
         and (
-            not payload.role_tag
-            or m.get("role_tag") == payload.role_tag
+            not req_role
+            or (m.get("role_tag") or "").strip().lower() == req_role
         )
     ]
 
@@ -270,21 +275,66 @@ def ask_knowledge_assistant(
             sources=[],
         )
 
-    query_vec = _embed_texts([_clean_text(payload.question)])[0]
+    query_clean = _clean_text(payload.question)
+    query_vec = _embed_texts([query_clean])[0]
     candidate_vecs = vectors[candidate_indices]
     similarities = candidate_vecs @ query_vec
 
-    ranked = sorted(
-        zip(candidate_indices, similarities.tolist()),
-        key=lambda x: x[1],
-        reverse=True,
+    # Load candidate chunks from DB to compute hybrid keyword overlap alongside vector similarity
+    candidate_vec_ids = [meta[idx]["vector_id"] for idx in candidate_indices]
+    all_candidate_chunks = {
+        c.vector_id: c
+        for c in db.scalars(
+            select(DocumentChunk).where(
+                DocumentChunk.vector_id.in_(candidate_vec_ids),
+                DocumentChunk.user_id == user_id,
+            )
+        ).all()
+    }
+
+    stop_words = {
+        "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
+        "in", "on", "at", "to", "for", "of", "with", "by", "from", "as",
+        "what", "which", "who", "whom", "whose", "where", "when", "why", "how",
+        "do", "does", "did", "can", "could", "will", "would", "should", "may",
+        "this", "that", "these", "those", "it", "its", "i", "me", "my", "you",
+        "your", "about", "explain", "describe", "tell", "give",
+    }
+    query_tokens = {
+        tok
+        for tok in re.findall(r"[a-z0-9]{2,}", query_clean.lower())
+        if tok not in stop_words
+    }
+    is_summary_query = bool(
+        re.search(
+            r"\b(summarize|summary|overview|key points|topics|contents|what is in)\b",
+            query_clean.lower(),
+        )
     )
+
+    scored_candidates: list[tuple[int, float]] = []
+    for idx, cos_sim in zip(candidate_indices, similarities.tolist()):
+        c_row = all_candidate_chunks.get(meta[idx]["vector_id"])
+        if c_row is None:
+            continue
+        hybrid_score = float(cos_sim)
+        if query_tokens:
+            chunk_lower = c_row.content.lower()
+            hits = sum(1 for tok in query_tokens if tok in chunk_lower)
+            overlap_ratio = hits / len(query_tokens)
+            hybrid_score = max(hybrid_score, overlap_ratio * 0.65)
+        scored_candidates.append((idx, hybrid_score))
+
+    ranked = sorted(scored_candidates, key=lambda x: x[1], reverse=True)
 
     top_matches = [
         (idx, sim)
         for idx, sim in ranked[: payload.top_k]
         if sim >= payload.similarity_threshold
     ]
+
+    if not top_matches and is_summary_query and ranked:
+        top_matches = ranked[: payload.top_k]
 
     if not top_matches:
         return RagAskResponse(
@@ -297,16 +347,7 @@ def ask_knowledge_assistant(
             sources=[],
         )
 
-    vector_ids = [meta[idx]["vector_id"] for idx, _ in top_matches]
-    chunk_rows = {
-        c.vector_id: c
-        for c in db.scalars(
-            select(DocumentChunk).where(
-                DocumentChunk.vector_id.in_(vector_ids),
-                DocumentChunk.user_id == user_id,
-            )
-        ).all()
-    }
+    chunk_rows = all_candidate_chunks
 
     sources: list[RagSourceItem] = []
     context_blocks: list[str] = []

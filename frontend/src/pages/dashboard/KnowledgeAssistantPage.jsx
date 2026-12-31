@@ -104,11 +104,11 @@ export function KnowledgeAssistantPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--text-primary)] sm:text-3xl">
-          RAG Knowledge Assistant
+          AI Study Assistant
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Upload your private study guides, system design notes, or PDFs and ask
-          questions with source citations.
+          Upload your study notes, guides, or PDFs and ask questions with page
+          references from your files.
         </p>
       </div>
 
@@ -137,12 +137,12 @@ export function KnowledgeAssistantPage() {
               type="text"
               value={roleTag}
               onChange={(e) => setRoleTag(e.target.value)}
-              placeholder="Role tag (e.g. Backend Developer)"
+              placeholder="Topic or role (optional, e.g. Backend)"
               className="w-full rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-sm"
             />
             <label className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-sm)] bg-[var(--accent-primary)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-primary-hover)]">
               <Upload className="h-4 w-4" />
-              <span>{isUploading ? "Indexing..." : "Upload PDF / DOCX"}</span>
+              <span>{isUploading ? "Uploading..." : "Upload PDF / DOCX"}</span>
               <input
                 type="file"
                 accept=".pdf,.docx"
@@ -155,7 +155,7 @@ export function KnowledgeAssistantPage() {
 
           <div className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3">
             <h2 className="text-sm font-bold text-[var(--text-primary)]">
-              Your Indexed Documents ({documents.length})
+              Your Uploaded Documents ({documents.length})
             </h2>
             {documents.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">
@@ -174,7 +174,7 @@ export function KnowledgeAssistantPage() {
                         {d.title}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
-                        <Badge variant="success">{d.chunk_count} chunks</Badge>
+                        <Badge variant="success">{d.chunk_count} sections</Badge>
                         {d.role_tag && <Badge variant="teal">{d.role_tag}</Badge>}
                       </div>
                     </div>
@@ -197,13 +197,13 @@ export function KnowledgeAssistantPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-5 py-3.5">
             <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
               <BookOpen className="h-4 w-4 text-[var(--accent-teal)]" />
-              Grounded Q&amp;A
+              Ask Your Documents
             </div>
             <input
               type="text"
               value={filterRole}
               onChange={(e) => setFilterRole(e.target.value)}
-              placeholder="Filter by role tag..."
+              placeholder="Filter by topic or role..."
               className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1 text-xs"
             />
           </div>
@@ -212,7 +212,7 @@ export function KnowledgeAssistantPage() {
             {messages.length === 0 ? (
               <div className="py-16 text-center text-sm text-[var(--text-muted)]">
                 Ask any question about your uploaded notes or study guides.
-                Answers include exact document and page citations.
+                Answers include exact document and page references.
               </div>
             ) : (
               messages.map((m, idx) => (
@@ -228,7 +228,7 @@ export function KnowledgeAssistantPage() {
                   {m.sources && m.sources.length > 0 && (
                     <div className="border-t border-[var(--border-subtle)] pt-3 space-y-1.5">
                       <p className="font-mono-code text-[11px] uppercase text-[var(--text-muted)]">
-                        Retrieved Sources ({m.provider})
+                        Sources
                       </p>
                       {m.sources.map((s, sIdx) => (
                         <div
@@ -239,9 +239,6 @@ export function KnowledgeAssistantPage() {
                             <span>
                               [Source {sIdx + 1}] {s.document_title}
                               {s.page_number ? ` (p.${s.page_number})` : ""}
-                            </span>
-                            <span className="font-mono-code text-[var(--accent-teal)]">
-                              sim {s.similarity}
                             </span>
                           </div>
                           <p className="mt-1 text-[var(--text-secondary)]">

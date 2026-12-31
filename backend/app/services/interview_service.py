@@ -40,6 +40,12 @@ from app.services.evaluation_service import (
 )
 
 
+def _as_utc(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+
 def _effective_role(job_role: str, custom_role: str | None) -> str:
     if job_role == "Custom Role" and custom_role:
         return custom_role
@@ -73,8 +79,8 @@ def _to_interview_response(
         status=row.status,
         answered_count=answered_count,
         score=row.score,
-        created_at=row.created_at,
-        completed_at=row.completed_at,
+        created_at=_as_utc(row.created_at),
+        completed_at=_as_utc(row.completed_at),
     )
 
 
@@ -117,10 +123,10 @@ def _to_session_detail(row: Interview) -> InterviewSessionDetail:
         status=row.status,
         answered_count=answered_count,
         score=row.score,
-        created_at=row.created_at,
-        completed_at=row.completed_at,
-        started_at=row.started_at,
-        expires_at=row.expires_at,
+        created_at=_as_utc(row.created_at),
+        completed_at=_as_utc(row.completed_at),
+        started_at=_as_utc(row.started_at),
+        expires_at=_as_utc(row.expires_at),
         elapsed_seconds=row.elapsed_seconds,
         current_question_index=row.current_question_index,
         current_difficulty=row.current_difficulty or row.difficulty,

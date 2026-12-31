@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   AlertCircle,
   CheckSquare,
@@ -115,8 +114,8 @@ export function RoadmapPage() {
             Personalized Learning Roadmap
           </h1>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Daily preparation plan built from your past interview weak topics
-            and Question Bank prompts.
+            Day-by-day study roadmap showing the exact topics to cover for your
+            target role.
           </p>
         </div>
 
@@ -210,60 +209,63 @@ export function RoadmapPage() {
 
           {/* Daily Tasks */}
           <div className="space-y-3 lg:col-span-8">
-            {roadmap.tasks.map((task) => (
-              <div
-                key={task.id}
-                className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleTask(task)}
-                    className="flex items-start gap-3 text-left cursor-pointer"
-                  >
-                    {task.is_completed ? (
-                      <CheckSquare className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-success)]" />
-                    ) : (
-                      <Square className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-muted)]" />
-                    )}
-                    <div>
-                      <p
-                        className={`text-sm font-bold ${
-                          task.is_completed
-                            ? "line-through text-[var(--text-muted)]"
-                            : "text-[var(--text-primary)]"
-                        }`}
-                      >
-                        {task.title}
-                      </p>
-                      <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                        {task.description}
-                      </p>
-                    </div>
-                  </button>
-                  <Badge variant={task.is_completed ? "success" : "navy"}>
-                    Day {task.day_number}
-                  </Badge>
-                </div>
+            {roadmap.tasks.map((task) => {
+              const topicLines = (task.description || "")
+                .split("\n")
+                .map((line) => line.replace(/^[•\-*]\s*/, "").trim())
+                .filter(Boolean);
 
-                {task.recommended_question_ids.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
-                    <span className="font-mono-code text-[var(--text-muted)]">
-                      Recommended Questions:
-                    </span>
-                    {task.recommended_question_ids.map((qid) => (
-                      <Link
-                        key={qid}
-                        to={`/dashboard/questions/${qid}`}
-                        className="rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 font-mono-code text-[var(--accent-primary)] hover:underline"
-                      >
-                        Question #{qid}
-                      </Link>
-                    ))}
+              return (
+                <div
+                  key={task.id}
+                  className="rounded-[var(--radius-md)] border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => handleToggleTask(task)}
+                      className="flex items-start gap-3 text-left cursor-pointer"
+                    >
+                      {task.is_completed ? (
+                        <CheckSquare className="mt-0.5 h-5 w-5 shrink-0 text-[var(--status-success)]" />
+                      ) : (
+                        <Square className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-muted)]" />
+                      )}
+                      <div>
+                        <p
+                          className={`text-sm font-bold ${
+                            task.is_completed
+                              ? "line-through text-[var(--text-muted)]"
+                              : "text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {task.title}
+                        </p>
+                      </div>
+                    </button>
+                    <Badge variant={task.is_completed ? "success" : "navy"}>
+                      Day {task.day_number}
+                    </Badge>
                   </div>
-                )}
-              </div>
-            ))}
+
+                  {topicLines.length > 0 && (
+                    <div className="ml-8 rounded-[var(--radius-sm)] border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3.5 space-y-1.5">
+                      <p className="font-mono-code text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        Topics to Cover
+                      </p>
+                      <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+                        {topicLines.map((line, idx) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-teal)]" />
+                            <span>{line}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
